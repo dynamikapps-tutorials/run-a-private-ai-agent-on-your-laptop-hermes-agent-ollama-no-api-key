@@ -1,0 +1,8 @@
+# 8 GB RAM: Gemma 4 E2B (about 4.6 GB download) with a 64K context window.
+# UNTESTED in the video build (tested tier: 16 GB). Expect weaker tool calls
+# than the 16 GB pick; close other apps first.
+#
+#   ollama pull gemma4:e2b
+#   ollama create gemma4-e2b-64k -f modelfiles/Modelfile.8gb
+FROM gemma4:e2b
+PARAMETER num_ctx 65536

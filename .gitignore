@@ -1,0 +1,14 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets: copy .env.example to .env and keep it local
+.env
+
+# Local run output
+reports/
+spy.jsonl
+sample-notes/notes-brief.md

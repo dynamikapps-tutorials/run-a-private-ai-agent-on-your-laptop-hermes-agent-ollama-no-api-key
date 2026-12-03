@@ -1,0 +1,7 @@
+(version 1)
+; macOS sandbox profile: everything is allowed EXCEPT network connections to
+; anything other than this computer (localhost) and local sockets.
+(allow default)
+(deny network-outbound)
+(allow network-outbound (remote ip "localhost:*"))
+(allow network-outbound (remote unix-socket))

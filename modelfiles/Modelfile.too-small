@@ -1,0 +1,7 @@
+# DEMO ONLY: what NOT to do. A 16K window is below Hermes' 64,000-token minimum,
+# so Hermes refuses to start a task with this model and tells you why.
+#
+#   ollama create gemma4-too-small -f modelfiles/Modelfile.too-small
+#   hermes chat -m gemma4-too-small -q "List the files in ./sample-notes"
+FROM gemma4:latest
+PARAMETER num_ctx 16384

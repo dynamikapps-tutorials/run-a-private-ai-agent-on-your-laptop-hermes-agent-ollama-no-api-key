@@ -1,0 +1,2 @@
+This file is not a markdown note. The summary skill should skip it.
+milk, coffee, printer paper

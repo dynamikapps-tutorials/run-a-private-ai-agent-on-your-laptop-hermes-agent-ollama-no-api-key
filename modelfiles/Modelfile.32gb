@@ -1,0 +1,10 @@
+# 32 GB RAM: Gemma 4 26B (mixture of experts, about 18.7 GB download) with a
+# 64K context window. Only about 4B parameters are active per token, so it
+# stays quick. UNTESTED in the video build (tested tier: 16 GB).
+# Alternative: gemma4:31b (about 20.4 GB) is the dense model Hermes' own docs
+# recommend; slower, but it may follow long instructions better.
+#
+#   ollama pull gemma4:26b
+#   ollama create gemma4-26b-64k -f modelfiles/Modelfile.32gb
+FROM gemma4:26b
+PARAMETER num_ctx 65536

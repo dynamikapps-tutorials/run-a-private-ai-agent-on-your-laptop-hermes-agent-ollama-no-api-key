@@ -1,0 +1,31 @@
+# The keys hermes/setup-local.sh sets, if you'd rather edit
+# ~/.hermes/config.yaml by hand (Windows: %LOCALAPPDATA%\hermes\config.yaml).
+# Merge these into the existing file; don't replace the whole file.
+# Tested with Hermes Agent v0.23.5.
+
+model:
+  provider: custom                       # any OpenAI-compatible server
+  base_url: http://localhost:11434/v1    # Ollama on this computer
+  default: gemma4-64k                    # built from modelfiles/Modelfile.16gb
+  # No api_key: Ollama doesn't need one.
+  # Don't set ollama_num_ctx here. Hermes sends it, but Ollama's /v1 endpoint
+  # ignores it. The context window has to come from the Modelfile.
+
+auth:
+  adopt_external_logins: false           # never borrow other apps' cloud logins
+
+web:
+  keyless_fallback: false                # no free cloud search vendors
+  search_backend: searxng                # only after you start searxng/ (optional)
+  # SearXNG's address goes in ~/.hermes/.env, not here:
+  #   hermes config set SEARXNG_URL http://127.0.0.1:8888
+
+updates:
+  check: false
+
+telemetry:
+  shared_metrics:
+    enabled: false
+
+# Tool trimming is stored per platform, so use the command instead of YAML:
+#   hermes tools disable --platform cli browser code_execution vision image_gen tts delegation computer_use connections

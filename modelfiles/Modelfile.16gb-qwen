@@ -1,0 +1,9 @@
+# 16 GB RAM, second choice: Qwen 3.5 9B (about 7.6 GB download) with a 64K
+# context window. Tested: correct tool calls, but on the test laptop it ran on
+# Ollama's MLX runner and read prompts far more slowly than Gemma 4
+# (first Hermes answer: 7 min 20 s vs 42 s). Try it if your Mac has more free memory.
+#
+#   ollama pull qwen3.5:9b
+#   ollama create qwen3.5-64k -f modelfiles/Modelfile.16gb-qwen
+FROM qwen3.5:9b
+PARAMETER num_ctx 65536

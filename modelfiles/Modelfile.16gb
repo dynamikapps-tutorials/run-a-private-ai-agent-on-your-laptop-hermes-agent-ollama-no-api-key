@@ -1,0 +1,9 @@
+# 16 GB RAM: Gemma 4 (8B, 4-bit) with a 64K context window.
+# Hermes needs at least 64,000 tokens of context. Ollama's default is only
+# a few thousand, and Ollama ignores the window an app asks for over its
+# OpenAI-compatible API, so the window has to be set here.
+#
+#   ollama pull gemma4
+#   ollama create gemma4-64k -f modelfiles/Modelfile.16gb
+FROM gemma4:latest
+PARAMETER num_ctx 65536

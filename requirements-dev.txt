@@ -1,0 +1,3 @@
+# Only needed for the offline checks in tests/. The tutorial itself needs no Python packages.
+pytest==9.1.1
+PyYAML==6.0.3
