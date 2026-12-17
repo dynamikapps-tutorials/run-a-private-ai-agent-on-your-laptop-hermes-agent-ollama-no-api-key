@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Schedule the "summarise my notes" skill every morning at 7:00.
+# Schedule the "summarize my notes" skill every morning at 7:00.
 # It starts with local delivery (the report is written to a file), so you can
 # prove the schedule works before Telegram is set up.
 #

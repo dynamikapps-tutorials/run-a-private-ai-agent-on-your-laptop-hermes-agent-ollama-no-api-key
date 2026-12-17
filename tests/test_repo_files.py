@@ -10,8 +10,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 HERMES_MIN_CONTEXT = 64_000          # Hermes Agent refuses anything smaller
-PINNED_VERSION = "v0.23.5"
-PINNED_COMMIT = "a428f5344f777ccafe389c79d5b09384abef1437"
+PINNED_VERSION = "v1.0.4"
+PINNED_COMMIT = "3158e0779add50282a6fa69e16e4eb2a26a9a623"
 
 
 def modelfile(name):
@@ -93,16 +93,6 @@ def test_env_example_has_no_values_for_secrets():
     for key in ("TELEGRAM_BOT_TOKEN", "TELEGRAM_ALLOWED_USERS", "TELEGRAM_HOME_CHANNEL"):
         assert pairs[key] == "", key
     assert ".env" in (ROOT / ".gitignore").read_text().splitlines()
-
-
-def test_searxng_is_local_and_pinned():
-    compose = yaml.safe_load((ROOT / "searxng" / "docker-compose.yml").read_text())
-    svc = compose["services"]["searxng"]
-    assert re.fullmatch(r"searxng/searxng:\d{4}\.\d+\.\d+-[0-9a-f]+", svc["image"])
-    assert svc["ports"] == ["127.0.0.1:8888:8080"]
-    settings = yaml.safe_load((ROOT / "searxng" / "settings.yml").read_text())
-    assert "json" in settings["search"]["formats"]
-    assert "secret_key" not in settings.get("server", {})
 
 
 def test_schedule_script_creates_a_local_job_first():

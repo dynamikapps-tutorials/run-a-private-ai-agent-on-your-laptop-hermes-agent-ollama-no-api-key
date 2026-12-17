@@ -1,7 +1,7 @@
 # Troubleshooting
 
-Tested with Hermes Agent v0.23.5 and Ollama 0.40.19 on a 16 GB Apple Silicon
-Mac. Every error message below was seen while building this repo.
+Tested with Hermes Agent v1.0.4 and Ollama 0.40.22 on a 16 GB Apple Silicon
+Mac, directly on macOS and in a Linux container on that Mac. Every error message below was seen while building this repo.
 
 ## 1. Context window
 
@@ -22,6 +22,15 @@ Fix: build a model with the window baked in, and use that name.
 ollama create gemma4-64k -f modelfiles/Modelfile.16gb
 hermes config set model.default gemma4-64k
 ollama ps          # CONTEXT column should say 65536 once the model is loaded
+```
+
+### "This conversation has grown too long for me to read all at once" on the very first message
+
+Hermes v1.0.4 shows this when the model's window is below 64,000 tokens. The
+real reason is in the error log:
+
+```bash
+grep "below the minimum" ~/.hermes/logs/errors.log | tail -1
 ```
 
 ### "Model ... has a context window of 16,384 tokens, which is below the minimum 64,000 required by Hermes Agent"
@@ -92,25 +101,6 @@ The model or the server isn't producing real tool calls. Check the model with
 `tools/tool_check.py`, and make sure `ollama show <model>` lists `tools`
 under Capabilities.
 
-### Web search answers are out of date
-
-SearXNG only returns search snippets, and `web_extract` (reading the full page)
-needs a cloud provider, so Hermes answers from snippets. On the test Mac it
-answered "0.40.18" for the latest Ollama while 0.40.19 was installed. Ask for
-the link and check it.
-
-### Web search says SearXNG is not configured
-
-```bash
-curl -s "http://127.0.0.1:8888/search?q=test&format=json" | head -c 200   # must be JSON, not 403
-hermes config set SEARXNG_URL http://127.0.0.1:8888
-hermes config set web.search_backend searxng
-```
-
-A `403` means JSON output is off: check `searxng/settings.yml` is mounted.
-If `docker compose up` stops with "run export SEARXNG_SECRET=...", run that
-export first.
-
 ## 3. Slow model
 
 ### Numbers from the test Mac (16 GB M1 Pro, Gemma 4 E4B, 64K window)
@@ -162,3 +152,10 @@ python3 tools/ollama_spy.py                 # every request Hermes sends, with n
 - Removing a job also deletes its saved output under `~/.hermes/cron/output/`.
   Have the prompt save the report to a file of your own (the schedule script
   does).
+
+## Answers print on one line
+
+On v1.0.4, `hermes chat -q "..." --oneshot` prints the answer with its line
+breaks removed (the saved answer is fine). Use `-Q` instead:
+`hermes chat -q "..." -Q`. Without either flag, `-q` on a real terminal opens
+an interactive chat with your question already sent.

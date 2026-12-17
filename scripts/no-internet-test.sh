@@ -32,7 +32,7 @@ for _ in $(seq 1 30); do
 done
 
 echo "4) Hermes task, same sandbox (expect OFFLINE, then the file list):"
-sandbox-exec -f "$PROFILE" hermes chat -q "$TASK" --oneshot
+sandbox-exec -f "$PROFILE" hermes chat -q "$TASK" -Q
 
 echo
 echo "Done. Back to normal with: hermes gateway stop   (Hermes restarts it unsandboxed on the next chat)"

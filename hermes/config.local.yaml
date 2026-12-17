@@ -1,7 +1,7 @@
 # The keys hermes/setup-local.sh sets, if you'd rather edit
 # ~/.hermes/config.yaml by hand (Windows: %LOCALAPPDATA%\hermes\config.yaml).
 # Merge these into the existing file; don't replace the whole file.
-# Tested with Hermes Agent v0.23.5.
+# Tested with Hermes Agent v1.0.4.
 
 model:
   provider: custom                       # any OpenAI-compatible server
@@ -16,9 +16,6 @@ auth:
 
 web:
   keyless_fallback: false                # no free cloud search vendors
-  search_backend: searxng                # only after you start searxng/ (optional)
-  # SearXNG's address goes in ~/.hermes/.env, not here:
-  #   hermes config set SEARXNG_URL http://127.0.0.1:8888
 
 updates:
   check: false

@@ -3,12 +3,13 @@
 Run [Hermes Agent](https://github.com/NousResearch/hermes-agent) (Nous Research's
 open-source agent) on your own computer with a local [Ollama](https://ollama.com)
 model. No API key, no cloud model, no subscription. By the end it reads and
-writes your files, remembers you between sessions, runs a custom "summarise my
+writes your files, remembers you between sessions, runs a custom "summarize my
 notes" skill, and writes you a report every morning, with an optional Telegram
 message.
 
-Everything here was tested on a 16 GB Apple Silicon Mac (M1 Pro) with
-**Hermes Agent v0.23.5** and **Ollama 0.40.19**. Commands marked
+Everything here was tested with **Hermes Agent v1.0.4** and **Ollama 0.40.22**
+on a 16 GB Apple Silicon Mac (M1 Pro), both directly on macOS and with Hermes
+in a Linux terminal (a Docker container) on that Mac talking to the Mac's Ollama. Commands marked
 **(untested)** were written from the official docs but not run for this video.
 
 ## What's in this repo
@@ -22,7 +23,6 @@ Everything here was tested on a 16 GB Apple Silicon Mac (M1 Pro) with
 | `skills/summarise-notes/SKILL.md` | The custom skill from the video |
 | `sample-notes/` | A small notes folder to try the skill on |
 | `schedule/create-daily-report.sh` | Schedules the skill every morning at 7:00 |
-| `searxng/` | Optional self-hosted web search (Docker) |
 | `scripts/no-internet-test.sh` | Proves the agent works with the internet blocked (macOS) |
 | `tools/tool_check.py` | Tests whether a model makes correct tool calls before you give it to an agent |
 | `tools/ollama_spy.py` | Shows every request the agent sends to Ollama |
@@ -34,7 +34,7 @@ Hermes changes fast (a release every few days), and its menus and config keys
 change with it. This repo is pinned to:
 
 ```
-v0.23.5  a428f5344f777ccafe389c79d5b09384abef1437  (released 2026-11-28)
+v1.0.4  3158e0779add50282a6fa69e16e4eb2a26a9a623  (released 2026-12-13)
 ```
 
 The install commands below install exactly that commit. Don't run
@@ -92,7 +92,8 @@ ollama list
 ## 3. The context-window fix (the one setting that breaks local agents)
 
 Hermes sends a big system prompt plus the definitions of all its tools on every
-turn: about 9,000-10,000 tokens before you've typed anything. Ollama loads
+turn: about 6,500 tokens before you've typed anything (Hermes 1.0 trimmed this
+from about 9,000). Ollama loads
 models with a much smaller window by default (4,096 tokens on the test Mac).
 
 Hermes even asks Ollama for a bigger window, but over the OpenAI-compatible API
@@ -100,9 +101,10 @@ it uses (`/v1/chat/completions`) Ollama ignores that request. So with a plain
 `gemma4` you get this:
 
 ```bash
-hermes chat -m gemma4:latest -q "List the files in ./sample-notes"
-# ❌ The server rejected the request as too large, but it is only ~9,081 tokens
-#    against a 131,072-token window — not compressing.
+hermes chat -m gemma4:latest -q "List the files in ./sample-notes" -Q
+# The model server rejected this request as too large, but this conversation is
+# only about 6,488 tokens — well under the 131,072-token window Hermes knows for
+# gemma4:latest ...
 ```
 
 Ollama's own error underneath: `the prompt is longer than the context length
@@ -122,14 +124,17 @@ FROM gemma4:latest
 PARAMETER num_ctx 65536
 ```
 
-Why 65,536 and not 16,384? Hermes refuses anything under 64,000 tokens, and it
-tells you so:
+Why 65,536 and not 16,384? Hermes refuses anything under 64,000 tokens. On
+v1.0.4 the screen only says "This conversation has grown too long", which is
+misleading; the real reason is in Hermes' error log:
 
 ```bash
 ollama create gemma4-too-small -f modelfiles/Modelfile.too-small
-hermes chat -m gemma4-too-small -q "List the files in ./sample-notes"
+hermes chat -m gemma4-too-small -q "List the files in ./sample-notes" -Q
+# ⚠️ This conversation has grown too long for me to read all at once. ...
+grep "below the minimum" ~/.hermes/logs/errors.log | tail -1
 # ValueError: Model gemma4-too-small has a context window of 16,384 tokens,
-# which is below the minimum 64,000 required by Hermes Agent.
+# which is below the minimum 64,000 required by Hermes Agent. ...
 ollama rm gemma4-too-small
 ```
 
@@ -150,18 +155,23 @@ with the commit pinned. Nothing here needs `sudo` on macOS.
 **macOS / Linux / WSL2** (tested on macOS; Linux untested):
 
 ```bash
-git clone --depth 1 --branch v0.23.5 https://github.com/NousResearch/hermes-agent.git ~/hermes-v0.23.5
-bash ~/hermes-v0.23.5/scripts/install.sh \
-  --commit a428f5344f777ccafe389c79d5b09384abef1437 \
-  --non-interactive --skip-browser --skip-computer-use
+git clone --depth 1 --branch v1.0.4 https://github.com/NousResearch/hermes-agent.git ~/hermes-v1.0.4
+bash ~/hermes-v1.0.4/scripts/install.sh \
+  --commit 3158e0779add50282a6fa69e16e4eb2a26a9a623 \
+  --non-interactive --skip-browser --skip-computer-use --no-gateway-service
 ```
 
-It took about 2 minutes and 2.9 GB (its own Python, Node, ripgrep and ffmpeg,
-all inside `~/.hermes`). It adds `~/.local/bin` to your PATH in `~/.zshrc` (or
+It took about 2 minutes and 2.6 GB (its own Python, Node, ripgrep and ffmpeg,
+all inside `~/.hermes`). `--no-gateway-service` keeps Hermes 1.0 from adding a
+start-at-login background service; add `hermes gateway install` later if you
+want the daily report to run while no terminal is open. On macOS, Hermes 1.0
+still starts its background gateway on demand as a one-off launchd job
+(`launchctl list | grep hermes` shows `com.nousresearch.hermes.runtime.…`); it
+is not installed and never starts at login. It adds `~/.local/bin` to your PATH in `~/.zshrc` (or
 `~/.bashrc`); open a new terminal, then:
 
 ```bash
-hermes --version     # Hermes Agent v0.23.5
+hermes --version     # Hermes Agent v1.0.4
 ```
 
 `--non-interactive` skips the setup wizard, which would otherwise push you
@@ -171,9 +181,9 @@ install `libatomic1` for Node.js (untested).
 **Windows (PowerShell, untested):**
 
 ```powershell
-git clone --depth 1 --branch v0.23.5 https://github.com/NousResearch/hermes-agent.git $HOME\hermes-v0.23.5
-powershell -ExecutionPolicy Bypass -File $HOME\hermes-v0.23.5\scripts\install.ps1 `
-  -Commit a428f5344f777ccafe389c79d5b09384abef1437 -NonInteractive -SkipBrowser -SkipComputerUse
+git clone --depth 1 --branch v1.0.4 https://github.com/NousResearch/hermes-agent.git $HOME\hermes-v1.0.4
+powershell -ExecutionPolicy Bypass -File $HOME\hermes-v1.0.4\scripts\install.ps1 `
+  -Commit 3158e0779add50282a6fa69e16e4eb2a26a9a623 -NonInteractive -SkipBrowser -SkipComputerUse -NoGatewayService
 ```
 
 The latest-version one-liners from the Hermes README, if you don't need the
@@ -200,7 +210,7 @@ that blocks the internet and only allows `localhost`, then asks the agent to
 try the internet itself:
 
 ```bash
-bash scripts/no-internet-test.sh
+bash scripts/no-internet-test.sh     # macOS only
 # 1) Internet from inside the sandbox (should be blocked): blocked
 # 2) Ollama on localhost from inside the sandbox (should work): {"version":"0.40.19"}
 # 3) Restarting the Hermes gateway inside the sandbox
@@ -221,28 +231,9 @@ Run these from the repo folder so `./sample-notes` exists:
 
 ```bash
 hermes      # interactive chat; or one-shot:
-hermes chat -q "Read ./sample-notes/2026-11-28-standup.md and write every item from its Next and Blocked sections to ./todo.md as a markdown checklist." --oneshot
+hermes chat -q "Read ./sample-notes/2026-11-28-standup.md and write every item from its Next and Blocked sections to ./todo.md as a markdown checklist." -Q
 cat todo.md
 ```
-
-**Web search.** A local model can't search the web by itself. The private
-option is your own [SearXNG](https://docs.searxng.org) in Docker: no account,
-no API key, but it still needs the internet to fetch results.
-
-```bash
-cd searxng
-export SEARXNG_SECRET="$(openssl rand -hex 32)"
-docker compose up -d
-curl -s "http://127.0.0.1:8888/search?q=ollama&format=json" | head -c 200
-cd ..
-hermes config set SEARXNG_URL http://127.0.0.1:8888
-hermes config set web.search_backend searxng
-hermes chat -q "Search the web for the latest Ollama release. Reply with the version number and the link you found it at." --oneshot
-```
-
-Without SearXNG, web search is simply unavailable (setup-local.sh turned off the
-cloud fallback). SearXNG only searches. Reading a full page (`web_extract`)
-would need a cloud provider, so Hermes answers from the search snippets.
 
 ## 7. Teach it a skill
 
@@ -251,7 +242,7 @@ mkdir -p ~/.hermes/skills/productivity
 cp -R skills/summarise-notes ~/.hermes/skills/productivity/
 # Windows (untested): Copy-Item -Recurse skills\summarise-notes $env:LOCALAPPDATA\hermes\skills\productivity\
 hermes skills list | grep summarise
-hermes chat -q "/summarise-notes ./sample-notes" --oneshot
+hermes chat -q "/summarise-notes ./sample-notes" -Q
 cat sample-notes/notes-brief.md
 ```
 
@@ -260,9 +251,9 @@ In the interactive chat, just type `/summarise-notes ./sample-notes`.
 ## 8. Memory across sessions
 
 ```bash
-hermes chat -q "Please remember this for future sessions: my name is Alex, my notes live in ./sample-notes, and I want every report as short bullet points." --oneshot
-cat ~/.hermes/memories/USER.md          # the facts it saved
-hermes chat -q "What is my name, where do my notes live, and how do I like my reports?" --oneshot
+hermes chat -q "Please remember this for future sessions: my name is Alex, my notes live in ./sample-notes, and I want every report as short bullet points." -Q
+cat ~/.hermes/memories/*.md; echo        # the facts it saved (v1.0.4 writes MEMORY.md)
+hermes chat -q "What is my name, where do my notes live, and how do I like my reports?" -Q
 ```
 
 Each `hermes chat -q` is a new session, so the second answer comes from
@@ -272,7 +263,7 @@ memory, not from the conversation.
 
 ```bash
 bash schedule/create-daily-report.sh       # every day at 07:00, writes reports/daily-notes-brief.md
-hermes cron run daily-notes-report          # fire it once now (about 2 minutes on the test Mac)
+hermes cron run daily-notes-report          # fire it once now (2-3 minutes on the test Mac)
 cat reports/daily-notes-brief.md
 hermes cron status                          # is the scheduler running?
 ```
@@ -313,16 +304,19 @@ the finished message travels through Telegram's servers.
 
 ## 10. Honest limits (measured on the 16 GB test Mac)
 
-- **Speed:** 25-45 s for a one-step task, 75-95 s for the notes skill (9 tool
-  calls), about 2 minutes for the scheduled report. The first turn after a
-  reload is slower because the model has to read the ~10,000-token prompt.
-- **Wrong but confident:** in one of six runs of the file task, Gemma 4 wrote
-  the checklist with literal `\n` characters instead of new lines. In an earlier
+- **Speed (v1.0.4):** 20-40 s for a one-step task, about 1.5 min for the notes
+  skill, 2-3 min for the scheduled report. The first turn after a
+  reload is slower because the model has to read the ~6,500-token prompt.
+- **Wrong but confident:** in one of six runs of the file task on v1.0.4, Gemma 4 wrote the checklist with literal `\n` characters
+  instead of new lines. In an earlier
   run with every tool on, it wrote a broken script, saw an almost empty file,
   and still said "updated and verified". Always open the file.
-- **Stale answers:** the web-search task answered "0.40.18" from a search
-  snippet while this Mac was already running Ollama 0.40.19.
-- **Dates:** one skill run headed its brief with yesterday's date.
+- **Dates:** skill runs have headed the brief with the wrong date, one day off
+  in either direction.
+- **Made-up report:** in one of four runs of the scheduled report, the brief
+  listed a design team, an OAuth change and a security audit. None of that is in
+  the notes. Another run listed the proposal as still to do, though the notes say
+  it was sent. Read the report before you act on it.
 - **Memory pressure:** with Docker Desktop and another VM holding ~14 GB, the
   bigger `qwen3.5:9b` took 7 min 20 s for an answer Gemma 4 gave in 42 s. Close
   other heavy apps before you blame the model.
@@ -358,5 +352,4 @@ On Windows, activate with `.venv\Scripts\activate` instead.
 ## Licenses
 
 This repo: MIT. Hermes Agent: MIT (Nous Research). Gemma 4: Apache 2.0.
-Qwen 3.5: Apache 2.0. SearXNG: AGPL-3.0 (you run their image; nothing here is
-derived from it).
+Qwen 3.5: Apache 2.0.

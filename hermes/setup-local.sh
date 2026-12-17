@@ -20,8 +20,7 @@ hermes config set model.default "$MODEL"
 #    cloud sign-ins when it has none of its own). Local means local.
 hermes config set auth.adopt_external_logins false
 
-# 3. No keyless cloud web search fallback. Web search only works if you run
-#    SearXNG yourself (see searxng/), otherwise it is simply unavailable.
+# 3. No keyless cloud web search fallback, so web search stays off.
 hermes config set web.keyless_fallback false
 
 # 4. No update checks or usage metrics leaving the machine.
